@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Small Note — For Your Day</title>
+
+  <!-- Google Fonts: Instrument Serif, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF7F2',
+            ink: '#1E1E1C',
+            muted: '#6B6860',
+            marigold: '#F2B705',
+            coral: '#E86A58',
+            sage: '#4D8B6F',
+            cobalt: '#3A66B8',
+            lilac: '#8E7CC3',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-paper: #FAF7F2;
+      --ink: #1E1E1C;
+      --muted: #6B6860;
+      --accent: #E86A58;
+      --accent-soft: rgba(232, 106, 88, 0.12);
+      --hairline: rgba(30, 30, 28, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle Risograph Paper Grain Overlay */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    .border-hairline {
+      border-color: var(--hairline);
+    }
+
+    .accent-text {
+      color: var(--accent);
+      transition: color 0.45s ease;
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      transition: background-color 0.45s ease;
+    }
+
+    .accent-border {
+      border-color: var(--accent);
+      transition: border-color 0.45s ease;
+    }
+
+    /* Smooth Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .parallax-el {
+      will-change: transform;
+    }
+
+    /* =========================================================
+       INTERACTIVE ENVELOPE & LETTER ANIMATION
+    ========================================================== */
+    .envelope-stage {
+      perspective: 1200px;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 290px;
+      margin: 0 auto;
+      cursor: pointer;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-wrapper:not(.is-open):hover {
+      transform: translateY(-4px);
+    }
+
+    /* Envelope Back */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background-color: #EFE9DF;
+      border: 1px solid rgba(30, 30, 28, 0.18);
+      border-radius: 6px;
+      z-index: 1;
+    }
+
+    /* Letter Card Inside Envelope */
+    .letter-card {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      min-height: 252px;
+      background-color: #FFFFFF;
+      border: 1px solid rgba(30, 30, 28, 0.16);
+      border-radius: 4px;
+      padding: 24px 24px 22px;
+      z-index: 2;
+      transform: translateY(0) scale(0.96);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.32s,
+        box-shadow 0.9s ease 0.32s;
+      box-shadow: 0 2px 10px rgba(30, 30, 28, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Envelope Front Pocket (Left/Right/Bottom folds via SVG) */
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Top Flap with 3D Flip */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 158px;
+      z-index: 5;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1) 0.12s,
+        z-index 0s linear 0.35s;
+      pointer-events: none;
+    }
+
+    /* Colorful Sticker Seal */
+    .envelope-seal {
+      position: absolute;
+      top: 122px;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-3deg);
+      z-index: 6;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 0.3s ease;
+    }
+
+    .envelope-wrapper:not(.is-open):hover .envelope-seal {
+      transform: translate(-50%, -54%) rotate(0deg) scale(1.04);
+    }
+
+    /* OPENED STATE */
+    .envelope-wrapper.is-open {
+      cursor: default;
+    }
+
+    .envelope-wrapper.is-open .envelope-seal {
+      transform: translate(-50%, -85%) scale(0.85) rotate(8deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-wrapper.is-open .envelope-flap {
+      transform: rotateX(176deg);
+      z-index: 1;
+    }
+
+    .envelope-wrapper.is-open .letter-card {
+      transform: translateY(-128px) scale(1);
+      z-index: 5;
+      box-shadow: 0 18px 40px -12px rgba(30, 30, 28, 0.12);
+    }
+
+    @media (max-width: 480px) {
+      .envelope-wrapper {
+        height: 265px;
+      }
+      .letter-card {
+        padding: 20px 18px;
+        min-height: 235px;
+      }
+      .envelope-wrapper.is-open .letter-card {
+        transform: translateY(-112px) scale(1);
+      }
+    }
+
+    /* Subtle Geometric Dot Burst on Open (Confetti-free, understated) */
+    .geo-dot {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s,
+        opacity 0.6s ease 0.45s;
+    }
+
+    .envelope-wrapper.is-open .geo-dot {
+      opacity: 1;
+    }
+
+    .envelope-wrapper.is-open .geo-dot-1 {
+      transform: translate(-34px, -148px) rotate(-12deg);
+    }
+    .envelope-wrapper.is-open .geo-dot-2 {
+      transform: translate(38px, -156px) rotate(18deg);
+    }
+    .envelope-wrapper.is-open .geo-dot-3 {
+      transform: translate(-52px, -74px) scale(1.1);
+    }
+    .envelope-wrapper.is-open .geo-dot-4 {
+      transform: translate(48px, -68px) scale(1.1);
+    }
+
+    /* Card Cycle Transition */
+    .card-copy-fade {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .card-copy-fade.is-swapping {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    /* Stamp Animation */
+    .stamp-mark {
+      opacity: 0;
+      transform: scale(1.35) rotate(-8deg);
+      transition: opacity 0.35s ease,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stamp-mark.is-stamped {
+      opacity: 1;
+      transform: scale(1) rotate(-4deg);
+    }
+
+    /* =========================================================
+       DESK CAT COMPANION — RISOGRAPH SVG ANIMATIONS
+    ========================================================== */
+    .cat-stage {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Gentle idle breathing */
+    .cat-body-group {
+      transform-origin: 180px 185px;
+      animation: catBreathe 3.8s ease-in-out infinite;
+    }
+
+    @keyframes catBreathe {
+      0%, 100% { transform: scaleY(1) translateY(0); }
+      50% { transform: scaleY(1.022) translateY(-1.5px); }
+    }
+
+    /* Slow rhythmic tail sway */
+    .cat-tail {
+      transform-origin: 242px 176px;
+      animation: tailSway 4.2s ease-in-out infinite;
+    }
+
+    @keyframes tailSway {
+      0%, 100% { transform: rotate(0deg); }
+      45% { transform: rotate(9deg); }
+      75% { transform: rotate(-5deg); }
+    }
+
+    /* Subtle ear twitch */
+    .cat-ear-l {
+      transform-origin: 132px 104px;
+      animation: earTwitch 7.5s ease-in-out infinite;
+    }
+
+    @keyframes earTwitch {
+      0%, 91%, 100% { transform: rotate(0deg); }
+      93% { transform: rotate(-9deg); }
+      95% { transform: rotate(2deg); }
+      97% { transform: rotate(-4deg); }
+    }
+
+    /* Natural eye blink */
+    .cat-eyes-awake {
+      transform-origin: 162px 132px;
+      animation: catBlink 5.4s ease-in-out infinite;
+    }
+
+    @keyframes catBlink {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.08); }
+    }
+
+    /* Coffee steam wisps */
+    .coffee-steam-1 {
+      animation: steamRise 3.2s ease-in-out infinite;
+    }
+    .coffee-steam-2 {
+      animation: steamRise 3.2s ease-in-out 1.4s infinite;
+    }
+
+    @keyframes steamRise {
+      0% { opacity: 0; transform: translateY(4px); }
+      40% { opacity: 0.55; }
+      100% { opacity: 0; transform: translateY(-10px); }
+    }
+
+    /* Petted state: happy purr wiggle + blush + floating hearts */
+    .cat-svg.is-petted .cat-body-group {
+      animation: catPurr 0.42s ease-in-out 3;
+    }
+
+    @keyframes catPurr {
+      0%, 100% { transform: translateX(0) scaleY(1); }
+      25% { transform: translateX(-2px) scaleY(1.03); }
+      75% { transform: translateX(2px) scaleY(1.03); }
+    }
+
+    .cat-blush {
+      opacity: 0.25;
+      transition: opacity 0.35s ease;
+    }
+    .cat-svg.is-petted .cat-blush,
+    .cat-svg.is-snack .cat-blush {
+      opacity: 0.85;
+    }
+
+    /* Eye state visibility */
+    .cat-eyes-happy,
+    .cat-eyes-sleep,
+    .cat-eyes-sparkle {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .cat-svg.is-petted .cat-eyes-awake,
+    .cat-svg.is-napping .cat-eyes-awake,
+    .cat-svg.is-snack .cat-eyes-awake {
+      opacity: 0;
+      animation: none;
+    }
+
+    .cat-svg.is-petted .cat-eyes-happy {
+      opacity: 1;
+    }
+
+    .cat-svg.is-napping .cat-eyes-sleep {
+      opacity: 1;
+    }
+
+    .cat-svg.is-snack .cat-eyes-sparkle {
+      opacity: 1;
+    }
+
+    /* Napping state: slower deep breathing + tucked ears */
+    .cat-svg.is-napping .cat-body-group {
+      animation: catDeepSleep 5.6s ease-in-out infinite;
+    }
+
+    @keyframes catDeepSleep {
+      0%, 100% { transform: scaleY(0.97) translateY(3px); }
+      50% { transform: scaleY(1.01) translateY(1px); }
+    }
+
+    .cat-svg.is-napping .cat-tail {
+      animation: tailSway 8s ease-in-out infinite;
+    }
+
+    /* Floating Zzz in JetBrains Mono */
+    .nap-zzz {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cat-svg.is-napping .nap-z1 {
+      animation: zzzFloat 2.8s ease-in-out infinite;
+    }
+    .cat-svg.is-napping .nap-z2 {
+      animation: zzzFloat 2.8s ease-in-out 0.9s infinite;
+    }
+    .cat-svg.is-napping .nap-z3 {
+      animation: zzzFloat 2.8s ease-in-out 1.8s infinite;
+    }
+
+    @keyframes zzzFloat {
+      0% { opacity: 0; transform: translate(0, 6px) scale(0.85); }
+      35% { opacity: 0.85; }
+      100% { opacity: 0; transform: translate(10px, -18px) scale(1.08); }
+    }
+
+    /* Snack state: happy bounce + fish biscuit */
+    .cat-svg.is-snack .cat-body-group {
+      animation: catBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+    }
+
+    @keyframes catBounce {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      45% { transform: translateY(-7px) scaleY(1.03); }
+    }
+
+    .fish-biscuit {
+      opacity: 0;
+      transform: translate(-30px, -14px) rotate(-14deg) scale(0.8);
+      transition: opacity 0.25s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cat-svg.is-snack .fish-biscuit {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+
+    /* Floating minimal ink hearts / sparkles on pet */
+    .pet-float {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cat-svg.is-petted .pet-float-1 {
+      animation: floatUp 1.25s ease-out forwards;
+    }
+    .cat-svg.is-petted .pet-float-2 {
+      animation: floatUp 1.35s ease-out 0.18s forwards;
+    }
+    .cat-svg.is-petted .pet-float-3 {
+      animation: floatUp 1.2s ease-out 0.32s forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(6px) scale(0.7); }
+      25% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-24px) scale(1.05); }
+    }
+
+    /* Selection */
+    ::selection {
+      background-color: rgba(242, 183, 5, 0.28);
+      color: #1E1E1C;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .envelope-flap,
+      .letter-card,
+      .envelope-seal,
+      .geo-dot,
+      .stamp-mark {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink antialiased">
+  <!-- Subtle Paper Grain Texture -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Background Risograph Geometric Parallax Shapes -->
+  <div
+    class="fixed inset-0 pointer-events-none overflow-hidden z-0"
+    aria-hidden="true"
+  >
+    <!-- Sunlit Marigold Circle -->
+    <div
+      class="parallax-el absolute top-[12vh] -left-16 w-48 h-48 md:w-64 md:h-64 rounded-full bg-marigold/15"
+      data-speed="-0.06"
+    ></div>
+
+    <!-- Soft Cobalt Quarter Arch -->
+    <div
+      class="parallax-el absolute top-[46vh] -right-12 w-44 h-44 md:w-60 md:h-60 rounded-tl-full bg-cobalt/10 border border-cobalt/15"
+      data-speed="0.08"
+    ></div>
+
+    <!-- Sage Pill Block -->
+    <div
+      class="parallax-el absolute top-[82vh] left-[8vw] w-28 h-12 rounded-full bg-sage/12 rotate-12"
+      data-speed="-0.05"
+    ></div>
+
+    <!-- Muted Lilac Outline Ring -->
+    <div
+      class="parallax-el absolute bottom-[12vh] right-[10vw] w-36 h-36 rounded-full border border-lilac/25"
+      data-speed="0.06"
+    ></div>
+  </div>
+
+  <!-- Minimal Fixed Header -->
+  <header
+    class="fixed top-0 left-0 right-0 z-40 bg-paper/85 backdrop-blur-sm border-b border-hairline"
+  >
+    <div
+      class="max-w-5xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4"
+    >
+      <!-- Live Greeting -->
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full accent-bg inline-block"></span>
+        <span
+          id="timeGreeting"
+          class="font-mono text-[11px] tracking-[0.12em] uppercase text-muted"
+        >
+          GOOD AFTERNOON — 16:00
+        </span>
+      </div>
+
+      <!-- Thin Scroll Progress -->
+      <div
+        class="hidden sm:block flex-1 max-w-[180px] h-[1px] bg-ink/10 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div
+          id="scrollProgress"
+          class="h-full accent-bg origin-left transition-transform duration-150 ease-out"
+          style="width: 100%; transform: scaleX(0)"
+        ></div>
+      </div>
+
+      <!-- Customize Trigger -->
+      <button
+        id="openCustomizeBtn"
+        type="button"
+        class="font-mono text-[11px] tracking-[0.12em] uppercase text-ink hover:opacity-70 transition-opacity underline underline-offset-4 decoration-ink/30 py-2 cursor-pointer"
+      >
+        Customize
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+    <!-- =========================================================
+         SECTION 1: HERO + INTERACTIVE ENVELOPE
+    ========================================================== -->
+    <section
+      class="min-h-[100svh] pt-24 pb-16 px-5 sm:px-8 max-w-5xl mx-auto flex flex-col justify-between"
+    >
+      <!-- Top Editorial Heading -->
+      <div class="text-center max-w-2xl mx-auto pt-4 sm:pt-8">
+        <p
+          class="reveal font-mono text-[11px] tracking-[0.18em] uppercase text-muted mb-4"
+        >
+          00 / A SMALL NOTE FOR YOUR DAY
+        </p>
+        <h1
+          class="reveal font-serif text-4xl sm:text-6xl md:text-[4.25rem] leading-[1.06] tracking-[-0.015em] text-ink"
+          style="transition-delay: 70ms"
+        >
+          Hey <span id="heroName" class="italic accent-text">there</span>,
+          here’s a quiet little boost.
+        </h1>
+      </div>
+
+      <!-- Centerpiece: Interactive Illustrated Envelope -->
+      <div class="reveal my-14 sm:my-16 pt-16 sm:pt-20 pb-4" style="transition-delay: 140ms">
+        <div class="envelope-stage">
+          <div
+            id="envelope"
+            class="envelope-wrapper"
+            role="button"
+            tabindex="0"
+            aria-expanded="false"
+            aria-label="Tap to open your encouragement note"
+          >
+            <!-- Understated Geometric Dots (Appear gently when opened) -->
+            <span
+              class="geo-dot geo-dot-1 top-6 left-10 w-3 h-3 rounded-full bg-marigold"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="geo-dot geo-dot-2 top-6 right-10 w-2.5 h-2.5 rounded-sm bg-sage"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="geo-dot geo-dot-3 top-14 left-4 w-2 h-2 rounded-full bg-cobalt"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="geo-dot geo-dot-4 top-14 right-4 w-2.5 h-2.5 rounded-full bg-coral"
+              aria-hidden="true"
+            ></span>
+
+            <!-- Envelope Back -->
+            <div class="envelope-back"></div>
+
+            <!-- Letter Card That Slides Out -->
+            <div class="letter-card">
+              <div>
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
+                  <span
+                    class="font-mono text-[10px] tracking-[0.15em] uppercase text-muted"
+                  >
+                    NOTE № 01
+                  </span>
+                  <div class="flex items-center gap-1.5" aria-hidden="true">
+                    <span class="w-2 h-2 rounded-full bg-marigold"></span>
+                    <span class="w-2 h-2 rounded-full bg-coral"></span>
+                    <span class="w-2 h-2 rounded-full bg-sage"></span>
+                  </div>
+                </div>
+
+                <p
+                  id="envelopeMessage"
+                  class="mt-4 font-serif text-[1.4rem] sm:text-[1.6rem] leading-[1.32] text-ink"
+                >
+                  Hope today treats you gently. Don’t work yourself too hard—and
+                  if you can, save a little energy for me later.
+                </p>
+              </div>
+
+              <div class="pt-4 mt-4 border-t border-hairline flex items-center justify-between">
+                <span
+                  id="envelopeSender"
+                  class="font-mono text-[10px] tracking-[0.12em] uppercase text-muted"
+                >
+                  — FROM A FRIEND
+                </span>
+                <span
+                  class="font-mono text-[10px] tracking-[0.12em] uppercase accent-text"
+                >
+                  KEEP GOING
+                </span>
+              </div>
+            </div>
+
+            <!-- Envelope Front Pocket (Crisp Vector Folds) -->
+            <svg
+              class="envelope-pocket w-full h-full"
+              viewBox="0 0 460 290"
+              preserveAspectRatio="none"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Left Flap -->
+              <path
+                d="M1 6 L220 154 L1 284 Z"
+                fill="#F5F0E7"
+                stroke="#1E1E1C"
+                stroke-opacity="0.16"
+                stroke-width="1"
+              />
+              <!-- Right Flap -->
+              <path
+                d="M459 6 L240 154 L459 284 Z"
+                fill="#F3EDE3"
+                stroke="#1E1E1C"
+                stroke-opacity="0.16"
+                stroke-width="1"
+              />
+              <!-- Bottom Flap -->
+              <path
+                d="M1 286 L230 142 L459 286 Q459 289 454 289 L6 289 Q1 289 1 286 Z"
+                fill="#FAF7F2"
+                stroke="#1E1E1C"
+                stroke-opacity="0.18"
+                stroke-width="1"
+              />
+            </svg>
+
+            <!-- Top 3D Unfolding Flap -->
+            <div class="envelope-flap">
+              <svg
+                class="w-full h-full"
+                viewBox="0 0 460 158"
+                preserveAspectRatio="none"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M2 2 Q2 1 6 1 L454 1 Q458 1 458 2 L230 154 Z"
+                  fill="#F7F3EC"
+                  stroke="#1E1E1C"
+                  stroke-opacity="0.2"
+                  stroke-width="1"
+                />
+              </svg>
+            </div>
+
+            <!-- Colorful Sticker Seal -->
+            <div class="envelope-seal">
+              <div
+                class="px-4 py-2 rounded-full bg-coral text-paper border border-ink/15 shadow-sm flex items-center gap-2 whitespace-nowrap"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-marigold"></span>
+                <span class="font-mono text-[11px] tracking-[0.12em] uppercase">
+                  For you — tap to open
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Replay / Fold-Back Control -->
+          <div class="mt-6 text-center min-h-[28px]">
+            <button
+              id="foldBackBtn"
+              type="button"
+              class="hidden font-mono text-[11px] tracking-[0.14em] uppercase text-muted hover:text-ink transition-colors underline underline-offset-4 decoration-ink/25 cursor-pointer"
+            >
+              ↺ Fold envelope back
+            </button>
+            <p
+              id="envelopeHint"
+              class="font-mono text-[11px] tracking-[0.12em] uppercase text-muted/80"
+            >
+              Tap the seal to unfold
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Scroll Cue -->
+      <div
+        class="reveal flex items-center justify-between pt-6 border-t border-hairline text-muted font-mono text-[11px] tracking-[0.14em] uppercase"
+      >
+        <span>Scroll down for a few reminders</span>
+        <span>↓</span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: PARALLAX LITTLE REMINDERS (01 / REMINDERS)
+    ========================================================== -->
+    <section
+      class="relative py-24 sm:py-36 px-5 sm:px-8 max-w-5xl mx-auto overflow-hidden"
+    >
+      <!-- Oversized Translucent Parallax Number -->
+      <div
+        class="parallax-el pointer-events-none select-none absolute -top-2 right-4 sm:right-8 font-serif text-[8.5rem] sm:text-[13rem] leading-none text-ink/[0.04]"
+        data-speed="0.12"
+        aria-hidden="true"
+      >
+        01
+      </div>
+
+      <div class="relative z-10">
+        <div class="reveal mb-14 sm:mb-20 max-w-xl">
+          <p
+            class="font-mono text-[11px] tracking-[0.18em] uppercase accent-text mb-3"
+          >
+            01 / LITTLE REMINDERS
+          </p>
+          <h2 class="font-serif text-3xl sm:text-5xl leading-[1.12] text-ink">
+            Three small things worth keeping in mind.
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-muted font-light">
+            Tap any card to flip to another quiet note.
+          </p>
+        </div>
+
+        <!-- Staggered 3-Card Parallax Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 items-start">
+          <!-- Card 1: Marigold Accent — Admittedly -->
+          <button
+            type="button"
+            class="reminder-card parallax-el reveal text-left w-full bg-white border border-hairline rounded-md p-6 sm:p-7 hover:border-ink/35 transition-colors cursor-pointer group"
+            data-speed="-0.04"
+            data-card-index="0"
+          >
+            <div class="flex items-center justify-between mb-6">
+              <span
+                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-marigold/15 text-ink font-mono text-[10px] tracking-[0.14em] uppercase"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-marigold"></span>
+                Admittedly
+              </span>
+              <span
+                class="font-mono text-[10px] text-muted group-hover:text-ink transition-colors"
+                >Tap ↻</span
+              >
+            </div>
+            <div class="card-copy-fade">
+              <h3 class="card-title font-serif text-2xl sm:text-[1.7rem] text-ink mb-2.5">
+                You make focus look good.
+              </h3>
+              <p class="card-body text-sm leading-relaxed text-muted font-light">
+                Not to distract you, but it’s genuinely impressive how effortlessly
+                you handle a busy day.
+              </p>
+            </div>
+          </button>
+
+          <!-- Card 2: Sage Accent — Off the Record (Staggered Down) -->
+          <button
+            type="button"
+            class="reminder-card parallax-el reveal text-left w-full bg-white border border-hairline rounded-md p-6 sm:p-7 md:mt-12 hover:border-ink/35 transition-colors cursor-pointer group"
+            data-speed="0.05"
+            data-card-index="1"
+          >
+            <div class="flex items-center justify-between mb-6">
+              <span
+                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sage/15 text-ink font-mono text-[10px] tracking-[0.14em] uppercase"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                Off the Record
+              </span>
+              <span
+                class="font-mono text-[10px] text-muted group-hover:text-ink transition-colors"
+                >Tap ↻</span
+              >
+            </div>
+            <div class="card-copy-fade">
+              <h3 class="card-title font-serif text-2xl sm:text-[1.7rem] text-ink mb-2.5">
+                My favorite notification.
+              </h3>
+              <p class="card-body text-sm leading-relaxed text-muted font-light">
+                No pressure to reply while you’re working—just know your name
+                showing up always improves my afternoon.
+              </p>
+            </div>
+          </button>
+
+          <!-- Card 3: Cobalt Accent — After Hours (Staggered Slightly) -->
+          <button
+            type="button"
+            class="reminder-card parallax-el reveal text-left w-full bg-white border border-hairline rounded-md p-6 sm:p-7 md:mt-5 hover:border-ink/35 transition-colors cursor-pointer group"
+            data-speed="-0.03"
+            data-card-index="2"
+          >
+            <div class="flex items-center justify-between mb-6">
+              <span
+                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cobalt/15 text-ink font-mono text-[10px] tracking-[0.14em] uppercase"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-cobalt"></span>
+                After Hours
+              </span>
+              <span
+                class="font-mono text-[10px] text-muted group-hover:text-ink transition-colors"
+                >Tap ↻</span
+              >
+            </div>
+            <div class="card-copy-fade">
+              <h3 class="card-title font-serif text-2xl sm:text-[1.7rem] text-ink mb-2.5">
+                Save some energy for later.
+              </h3>
+              <p class="card-body text-sm leading-relaxed text-muted font-light">
+                Finish what matters, close the laptop on time, and let me hear
+                about your day once you’re off the clock.
+              </p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3: DESK CAT COMPANION (02 / DESK COMPANION)
+    ========================================================== -->
+    <section
+      id="deskCompanionSection"
+      class="relative py-24 sm:py-36 px-5 sm:px-8 border-y border-hairline bg-white/50 overflow-hidden"
+    >
+      <div class="max-w-4xl mx-auto relative">
+        <!-- Oversized Translucent Parallax Number -->
+        <div
+          class="parallax-el pointer-events-none select-none absolute -top-10 left-0 font-serif text-[8.5rem] sm:text-[13rem] leading-none text-ink/[0.04]"
+          data-speed="0.09"
+          aria-hidden="true"
+        >
+          02
+        </div>
+
+        <div class="relative z-10 text-center">
+          <p
+            class="reveal font-mono text-[11px] tracking-[0.18em] uppercase accent-text mb-3"
+          >
+            02 / DESK COMPANION
+          </p>
+          <h2 class="reveal font-serif text-3xl sm:text-5xl text-ink">
+            A quiet little desk buddy.
+          </h2>
+          <p class="reveal mt-3 text-sm sm:text-base text-muted font-light">
+            Tap the cat for a head pat, offer a snack, or let it nap beside your work.
+          </p>
+
+          <!-- Stationery Speech / Note Tag -->
+          <div class="reveal mt-8 max-w-xl mx-auto">
+            <div
+              class="inline-block bg-paper border border-hairline rounded-md px-5 py-3.5 shadow-[0_2px_10px_rgba(30,30,28,0.03)] relative"
+            >
+              <p
+                id="catNoteText"
+                class="card-copy-fade font-serif italic text-xl sm:text-2xl text-ink leading-snug"
+              >
+                “Officially supervising your day. Doing great so far.”
+              </p>
+            </div>
+          </div>
+
+          <!-- Custom Risograph Inline SVG Cat Illustration -->
+          <div class="reveal mt-6 flex justify-center">
+            <div
+              id="catStage"
+              class="cat-stage w-full max-w-[360px] sm:max-w-[400px] mx-auto"
+              role="button"
+              tabindex="0"
+              aria-label="Pet the desk cat"
+            >
+              <svg
+                id="catSvg"
+                class="cat-svg w-full h-auto overflow-visible"
+                viewBox="0 0 360 230"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <!-- Subtle Warm Paper Arch Backdrop (Risograph Print Layer) -->
+                <path
+                  d="M72 194 C72 110 120 56 180 56 C240 56 288 110 288 194 Z"
+                  fill="#F2B705"
+                  fill-opacity="0.1"
+                />
+
+                <!-- Desk Ledge Line -->
+                <line
+                  x1="28"
+                  y1="196"
+                  x2="332"
+                  y2="196"
+                  stroke="#1E1E1C"
+                  stroke-opacity="0.22"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+
+                <!-- Woven Sage Mat -->
+                <rect
+                  x="76"
+                  y="186"
+                  width="196"
+                  height="10"
+                  rx="5"
+                  fill="#4D8B6F"
+                  fill-opacity="0.24"
+                  stroke="#1E1E1C"
+                  stroke-width="1.4"
+                />
+                <!-- Woven Mat Stitch Details -->
+                <line x1="94" y1="191" x2="108" y2="191" stroke="#4D8B6F" stroke-width="1.2" stroke-linecap="round" />
+                <line x1="126" y1="191" x2="146" y2="191" stroke="#4D8B6F" stroke-width="1.2" stroke-linecap="round" />
+                <line x1="168" y1="191" x2="188" y2="191" stroke="#4D8B6F" stroke-width="1.2" stroke-linecap="round" />
+                <line x1="210" y1="191" x2="230" y2="191" stroke="#4D8B6F" stroke-width="1.2" stroke-linecap="round" />
+                <line x1="246" y1="191" x2="256" y2="191" stroke="#4D8B6F" stroke-width="1.2" stroke-linecap="round" />
+
+                <!-- Tiny Steaming Coffee Cup (Right of Mat) -->
+                <g class="coffee-cup">
+                  <!-- Steam Wisps -->
+                  <path
+                    class="coffee-steam-1"
+                    d="M294 148 Q290 140 295 134"
+                    stroke="#6B6860"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                  <path
+                    class="coffee-steam-2"
+                    d="M303 146 Q307 139 302 132"
+                    stroke="#6B6860"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                  <!-- Handle -->
+                  <path
+                    d="M312 164 C321 164 321 178 312 178"
+                    stroke="#1E1E1C"
+                    stroke-width="1.5"
+                    fill="none"
+                  />
+                  <!-- Cup Body -->
+                  <path
+                    d="M284 156 H312 V184 C312 190 307 195 301 195 H295 C289 195 284 190 284 184 V156 Z"
+                    fill="#FAF7F2"
+                    stroke="#1E1E1C"
+                    stroke-width="1.5"
+                  />
+                  <!-- Lilac Band on Cup -->
+                  <rect
+                    x="284.8"
+                    y="168"
+                    width="26.4"
+                    height="7"
+                    fill="#8E7CC3"
+                    fill-opacity="0.35"
+                  />
+                </g>
+
+                <!-- Fish Biscuit (Animates in on Snack) -->
+                <g class="fish-biscuit">
+                  <path
+                    d="M62 178 C68 172 78 172 84 178 C78 184 68 184 62 178 Z"
+                    fill="#F2B705"
+                    stroke="#1E1E1C"
+                    stroke-width="1.3"
+                  />
+                  <path
+                    d="M62 178 L55 173 L55 183 Z"
+                    fill="#F2B705"
+                    stroke="#1E1E1C"
+                    stroke-width="1.3"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="77" cy="177" r="1.2" fill="#1E1E1C" />
+                </g>
+
+                <!-- CAT TAIL (Behind Body) -->
+                <path
+                  class="cat-tail"
+                  d="M238 176 C264 172 272 146 258 134 C250 128 244 134 248 142 C253 151 248 164 234 168"
+                  fill="#E89F3C"
+                  stroke="#1E1E1C"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+
+                <!-- CAT BODY & HEAD GROUP -->
+                <g class="cat-body-group">
+                  <!-- Loafing Body -->
+                  <path
+                    d="M112 186 C106 164 114 134 136 124 L206 124 C234 128 248 154 244 186 Z"
+                    fill="#E89F3C"
+                    stroke="#1E1E1C"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+
+                  <!-- Cream Belly / Chest Patch -->
+                  <path
+                    d="M128 186 C128 164 142 150 162 150 C182 150 194 164 194 186 Z"
+                    fill="#FAF7F2"
+                  />
+
+                  <!-- Subtle Ginger Tabby Stripes on Back -->
+                  <path
+                    d="M204 130 Q210 142 203 148"
+                    stroke="#C77624"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M218 136 Q224 147 217 154"
+                    stroke="#C77624"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+
+                  <!-- Tucked Little Paws -->
+                  <path
+                    d="M134 186 C134 178 148 178 148 186"
+                    fill="#FAF7F2"
+                    stroke="#1E1E1C"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M174 186 C174 178 188 178 188 186"
+                    fill="#FAF7F2"
+                    stroke="#1E1E1C"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+
+                  <!-- Left Ear -->
+                  <g class="cat-ear-l">
+                    <path
+                      d="M126 112 L120 78 L150 98 Z"
+                      fill="#E89F3C"
+                      stroke="#1E1E1C"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M128 106 L125 88 L143 100 Z"
+                      fill="#E86A58"
+                      fill-opacity="0.45"
+                    />
+                  </g>
+
+                  <!-- Right Ear -->
+                  <g class="cat-ear-r">
+                    <path
+                      d="M198 112 L204 78 L174 98 Z"
+                      fill="#E89F3C"
+                      stroke="#1E1E1C"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M196 106 L199 88 L181 100 Z"
+                      fill="#E86A58"
+                      fill-opacity="0.45"
+                    />
+                  </g>
+
+                  <!-- Cat Head -->
+                  <ellipse
+                    cx="162"
+                    cy="128"
+                    rx="42"
+                    ry="34"
+                    fill="#E89F3C"
+                    stroke="#1E1E1C"
+                    stroke-width="1.6"
+                  />
+
+                  <!-- Forehead Tabby Marks -->
+                  <line x1="156" y1="97" x2="156" y2="105" stroke="#C77624" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="162" y1="96" x2="162" y2="107" stroke="#C77624" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="168" y1="97" x2="168" y2="105" stroke="#C77624" stroke-width="2.2" stroke-linecap="round" />
+
+                  <!-- Rosy Coral Cheeks -->
+                  <ellipse class="cat-blush" cx="136" cy="140" rx="7" ry="4" fill="#E86A58" />
+                  <ellipse class="cat-blush" cx="188" cy="140" rx="7" ry="4" fill="#E86A58" />
+
+                  <!-- Whiskers -->
+                  <line x1="112" y1="133" x2="127" y2="135" stroke="#1E1E1C" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="110" y1="141" x2="126" y2="140" stroke="#1E1E1C" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="212" y1="133" x2="197" y2="135" stroke="#1E1E1C" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="214" y1="141" x2="198" y2="140" stroke="#1E1E1C" stroke-width="1.2" stroke-linecap="round" />
+
+                  <!-- EYES: 1. Awake (with cursor-tracking pupils) -->
+                  <g class="cat-eyes-awake">
+                    <circle cx="146" cy="129" r="5.5" fill="#FAF7F2" stroke="#1E1E1C" stroke-width="1.4" />
+                    <circle id="catPupilL" cx="146" cy="129" r="2.9" fill="#1E1E1C" />
+                    <circle cx="178" cy="129" r="5.5" fill="#FAF7F2" stroke="#1E1E1C" stroke-width="1.4" />
+                    <circle id="catPupilR" cx="178" cy="129" r="2.9" fill="#1E1E1C" />
+                  </g>
+
+                  <!-- EYES: 2. Happy Curved Arches (^ ^) when Petted -->
+                  <g class="cat-eyes-happy">
+                    <path
+                      d="M140 131 Q146 123 152 131"
+                      stroke="#1E1E1C"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M172 131 Q178 123 184 131"
+                      stroke="#1E1E1C"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                  </g>
+
+                  <!-- EYES: 3. Sleepy Closed Arches (u u) when Napping -->
+                  <g class="cat-eyes-sleep">
+                    <path
+                      d="M140 129 Q146 135 152 129"
+                      stroke="#1E1E1C"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M172 129 Q178 135 184 129"
+                      stroke="#1E1E1C"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                  </g>
+
+                  <!-- EYES: 4. Wide Sparkly Eyes when Snacking -->
+                  <g class="cat-eyes-sparkle">
+                    <circle cx="146" cy="129" r="6.2" fill="#1E1E1C" />
+                    <circle cx="144" cy="127" r="2" fill="#FAF7F2" />
+                    <circle cx="148.5" cy="131" r="1" fill="#FAF7F2" />
+                    <circle cx="178" cy="129" r="6.2" fill="#1E1E1C" />
+                    <circle cx="176" cy="127" r="2" fill="#FAF7F2" />
+                    <circle cx="180.5" cy="131" r="1" fill="#FAF7F2" />
+                  </g>
+
+                  <!-- Tiny Nose & Mouth -->
+                  <polygon points="159,136 165,136 162,139.5" fill="#E86A58" />
+                  <path
+                    d="M156 142 Q159 145 162 141 Q165 145 168 142"
+                    stroke="#1E1E1C"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                </g>
+
+                <!-- Floating Minimal Ink Hearts / Sparkles (On Pet) -->
+                <g class="pet-float pet-float-1">
+                  <path
+                    d="M138 72 C138 69 142 68 143 71 C144 68 148 69 148 72 C148 75 143 78 143 78 C143 78 138 75 138 72 Z"
+                    fill="#E86A58"
+                  />
+                </g>
+                <g class="pet-float pet-float-2">
+                  <path
+                    d="M186 64 L188 69 L193 71 L188 73 L186 78 L184 73 L179 71 L184 69 Z"
+                    fill="#F2B705"
+                  />
+                </g>
+                <g class="pet-float pet-float-3">
+                  <circle cx="164" cy="58" r="2.5" fill="#4D8B6F" />
+                </g>
+
+                <!-- Floating Zzz Typography (On Nap) -->
+                <text
+                  class="nap-zzz nap-z1 font-mono"
+                  x="208"
+                  y="94"
+                  font-size="11"
+                  fill="#6B6860"
+                >
+                  z
+                </text>
+                <text
+                  class="nap-zzz nap-z2 font-mono"
+                  x="220"
+                  y="80"
+                  font-size="13"
+                  fill="#6B6860"
+                >
+                  z
+                </text>
+                <text
+                  class="nap-zzz nap-z3 font-mono"
+                  x="234"
+                  y="66"
+                  font-size="15"
+                  fill="#6B6860"
+                >
+                  z
+                </text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Editorial Pill Controls + Subtle Pat Counter -->
+          <div class="reveal mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+            <button
+              id="catPetBtn"
+              type="button"
+              class="cat-action-btn px-4 py-2 rounded-full border border-coral bg-coral text-paper font-mono text-[11px] tracking-[0.12em] uppercase transition-all cursor-pointer"
+            >
+              Pet
+            </button>
+            <button
+              id="catSnackBtn"
+              type="button"
+              class="cat-action-btn px-4 py-2 rounded-full border border-hairline bg-paper text-ink hover:border-marigold font-mono text-[11px] tracking-[0.12em] uppercase transition-all cursor-pointer"
+            >
+              Snack
+            </button>
+            <button
+              id="catNapBtn"
+              type="button"
+              class="cat-action-btn px-4 py-2 rounded-full border border-hairline bg-paper text-ink hover:border-lilac font-mono text-[11px] tracking-[0.12em] uppercase transition-all cursor-pointer"
+            >
+              Nap
+            </button>
+            <span
+              id="catPatCounter"
+              class="ml-1 sm:ml-2 px-3 py-1.5 rounded-full bg-paper border border-hairline font-mono text-[10px] tracking-[0.14em] uppercase text-muted"
+            >
+              00 pats
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 4: CLOSING & STAMP RECEIVED (03 / SIGN-OFF)
+    ========================================================== -->
+    <section
+      class="relative py-24 sm:py-36 px-5 sm:px-8 max-w-3xl mx-auto text-center overflow-hidden"
+    >
+      <!-- Oversized Translucent Parallax Number -->
+      <div
+        class="parallax-el pointer-events-none select-none absolute top-2 left-1/2 -translate-x-1/2 font-serif text-[8.5rem] sm:text-[13rem] leading-none text-ink/[0.035]"
+        data-speed="0.08"
+        aria-hidden="true"
+      >
+        03
+      </div>
+
+      <div class="relative z-10">
+        <p
+          class="reveal font-mono text-[11px] tracking-[0.18em] uppercase accent-text mb-4"
+        >
+          03 / SIGN-OFF
+        </p>
+
+        <h2
+          class="reveal font-serif text-4xl sm:text-5xl md:text-6xl leading-[1.12] text-ink"
+        >
+          Rooting for you, always.
+        </h2>
+
+        <p
+          id="closingSender"
+          class="reveal mt-5 font-mono text-xs tracking-[0.14em] uppercase text-muted"
+        >
+          — SENT WITH GOOD ENERGY
+        </p>
+
+        <!-- Interactive Stamp Action -->
+        <div class="reveal mt-12 flex flex-col items-center justify-center min-h-[76px]">
+          <button
+            id="stampBtn"
+            type="button"
+            class="px-7 py-3.5 rounded-full border border-ink bg-ink text-paper hover:bg-transparent hover:text-ink transition-colors duration-300 font-mono text-xs tracking-[0.14em] uppercase cursor-pointer"
+          >
+            Stamp Received
+          </button>
+
+          <!-- Crisp Ink Mark Stamp -->
+          <div
+            id="stampMark"
+            class="stamp-mark hidden items-center gap-2.5 px-5 py-2.5 rounded-sm border-2 accent-border accent-text font-mono text-xs tracking-[0.18em] uppercase"
+            aria-live="polite"
+          >
+            <span>NOTED</span>
+            <span>✓</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-t border-hairline py-7 px-5 sm:px-8">
+    <div
+      class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[10px] tracking-[0.14em] uppercase text-muted"
+    >
+      <span>A SMALL NOTE — MADE TO BE SHARED</span>
+      <button
+        id="footerCustomizeBtn"
+        type="button"
+        class="hover:text-ink transition-colors underline underline-offset-4 decoration-ink/25 cursor-pointer"
+      >
+        Send this note to someone →
+      </button>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       PERSONALIZATION DRAWER / MODAL
+  ========================================================== -->
+  <div
+    id="customizeModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/30 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div
+      class="w-full max-w-md bg-paper border border-hairline rounded-md p-6 sm:p-8 shadow-xl"
+    >
+      <div class="flex items-start justify-between pb-4 border-b border-hairline">
+        <div>
+          <p class="font-mono text-[10px] tracking-[0.16em] uppercase accent-text mb-1">
+            PERSONALIZE
+          </p>
+          <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl text-ink">
+            Write a note for someone
+          </h3>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Close customize panel"
+          class="font-mono text-xs uppercase tracking-widest text-muted hover:text-ink p-1.5 cursor-pointer"
+        >
+          Close ✕
+        </button>
+      </div>
+
+      <form id="customizeForm" class="mt-5 space-y-4">
+        <div>
+          <label
+            for="inputTo"
+            class="block font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-1.5"
+          >
+            To (Name)
+          </label>
+          <input
+            id="inputTo"
+            type="text"
+            placeholder="e.g. Alex, Maya, or leave blank"
+            class="w-full bg-white border border-hairline rounded-sm px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/50 focus:outline-none focus:border-ink transition-colors"
+          />
+        </div>
+
+        <div>
+          <label
+            for="inputFrom"
+            class="block font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-1.5"
+          >
+            From
+          </label>
+          <input
+            id="inputFrom"
+            type="text"
+            placeholder="e.g. A friend"
+            class="w-full bg-white border border-hairline rounded-sm px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/50 focus:outline-none focus:border-ink transition-colors"
+          />
+        </div>
+
+        <div>
+          <label
+            for="inputMsg"
+            class="block font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-1.5"
+          >
+            Message inside the envelope
+          </label>
+          <textarea
+            id="inputMsg"
+            rows="3"
+            placeholder="Keep it short, warm, and genuine..."
+            class="w-full bg-white border border-hairline rounded-sm px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/50 focus:outline-none focus:border-ink transition-colors resize-none"
+          ></textarea>
+        </div>
+
+        <div class="pt-4 border-t border-hairline flex items-center justify-between gap-3">
+          <button
+            id="copyLinkBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-full bg-ink text-paper hover:opacity-85 transition-opacity font-mono text-[11px] tracking-[0.12em] uppercase cursor-pointer"
+          >
+            Copy Share Link
+          </button>
+          <span
+            id="copyFeedback"
+            class="font-mono text-[11px] accent-text"
+            aria-live="polite"
+          ></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+  ========================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      /* ---------------------------------------------------------
+         1. LIVE TIME GREETING
+      ---------------------------------------------------------- */
+      const timeGreetingEl = document.getElementById('timeGreeting');
+
+      function updateTimeGreeting() {
+        if (!timeGreetingEl) return;
+        const now = new Date();
+        const hour = now.getHours();
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        const hrs = String(hour).padStart(2, '0');
+
+        let greeting = 'GOOD EVENING';
+        if (hour >= 5 && hour < 12) greeting = 'GOOD MORNING';
+        else if (hour >= 12 && hour < 17) greeting = 'GOOD AFTERNOON';
+        else if (hour >= 17 && hour < 21) greeting = 'GOOD EVENING';
+        else greeting = 'LATE NIGHT';
+
+        timeGreetingEl.textContent = `${greeting} — ${hrs}:${mins}`;
+      }
+
+      updateTimeGreeting();
+      setInterval(updateTimeGreeting, 30000);
+
+      /* ---------------------------------------------------------
+         2. SMOOTH SCROLL REVEAL (INTERSECTION OBSERVER)
+      ---------------------------------------------------------- */
+      const revealEls = document.querySelectorAll('.reveal');
+
+      if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      } else {
+        const revealObserver = new IntersectionObserver(
+          (entries, observer) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+        );
+
+        revealEls.forEach((el) => revealObserver.observe(el));
+      }
+
+      /* ---------------------------------------------------------
+         3. SCROLL PROGRESS & SMOOTH LERP PARALLAX ENGINE
+      ---------------------------------------------------------- */
+      const scrollProgressEl = document.getElementById('scrollProgress');
+      const parallaxEls = Array.from(document.querySelectorAll('.parallax-el'));
+
+      let currentScrollY = window.scrollY || 0;
+      let targetScrollY = currentScrollY;
+
+      function updateScrollProgress() {
+        if (!scrollProgressEl) return;
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? Math.min(window.scrollY / docHeight, 1) : 0;
+        scrollProgressEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+
+      window.addEventListener(
+        'scroll',
+        () => {
+          targetScrollY = window.scrollY || 0;
+          updateScrollProgress();
+        },
+        { passive: true }
+      );
+
+      updateScrollProgress();
+
+      if (!prefersReducedMotion && parallaxEls.length > 0) {
+        function animateParallax() {
+          currentScrollY += (targetScrollY - currentScrollY) * 0.1;
+
+          const vh = window.innerHeight;
+          parallaxEls.forEach((el) => {
+            const speed = parseFloat(el.getAttribute('data-speed')) || 0;
+            const rect = el.getBoundingClientRect();
+            const isFixed = getComputedStyle(el.parentElement).position === 'fixed';
+
+            let offset = 0;
+            if (isFixed) {
+              offset = currentScrollY * speed;
+            } else {
+              const elCenter = rect.top + rect.height * 0.5 - vh * 0.5;
+              offset = elCenter * speed;
+            }
+
+            el.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0)`;
+          });
+
+          requestAnimationFrame(animateParallax);
+        }
+
+        requestAnimationFrame(animateParallax);
+      }
+
+      /* ---------------------------------------------------------
+         4. INTERACTIVE ENVELOPE OPEN / FOLD BACK
+      ---------------------------------------------------------- */
+      const envelopeEl = document.getElementById('envelope');
+      const foldBackBtn = document.getElementById('foldBackBtn');
+      const envelopeHint = document.getElementById('envelopeHint');
+
+      function openEnvelope() {
+        if (!envelopeEl || envelopeEl.classList.contains('is-open')) return;
+        envelopeEl.classList.add('is-open');
+        envelopeEl.setAttribute('aria-expanded', 'true');
+        if (foldBackBtn) foldBackBtn.classList.remove('hidden');
+        if (envelopeHint) envelopeHint.classList.add('hidden');
+      }
+
+      function closeEnvelope() {
+        if (!envelopeEl || !envelopeEl.classList.contains('is-open')) return;
+        envelopeEl.classList.remove('is-open');
+        envelopeEl.setAttribute('aria-expanded', 'false');
+        if (foldBackBtn) foldBackBtn.classList.add('hidden');
+        if (envelopeHint) envelopeHint.classList.remove('hidden');
+      }
+
+      if (envelopeEl) {
+        envelopeEl.addEventListener('click', openEnvelope);
+        envelopeEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openEnvelope();
+          }
+        });
+      }
+
+      if (foldBackBtn) {
+        foldBackBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeEnvelope();
+        });
+      }
+
+      /* ---------------------------------------------------------
+         5. INTERACTIVE REMINDER CARDS (TAP TO CYCLE — SUBTLE FLIRT)
+      ---------------------------------------------------------- */
+      const cardDecks = [
+        [
+          {
+            title: 'You make focus look good.',
+            body: 'Not to distract you, but it’s genuinely impressive how effortlessly you handle a busy day.',
+          },
+          {
+            title: 'Easy on the overworking.',
+            body: 'Take a proper breather between tasks—you’re allowed to pace yourself and still be everyone’s favorite.',
+          },
+          {
+            title: 'Unfairly composed.',
+            body: 'Even on a packed schedule, you somehow make staying calm look effortless.',
+          },
+        ],
+        [
+          {
+            title: 'My favorite notification.',
+            body: 'No pressure to reply while you’re working—just know your name showing up always improves my afternoon.',
+          },
+          {
+            title: 'Quietly cheering you on.',
+            body: 'Consider this your low-key reminder that someone is genuinely glad you’re having a good week.',
+          },
+          {
+            title: 'Worth the wait.',
+            body: 'Focus on what’s in front of you first—good conversation will still be waiting when you’re done.',
+          },
+        ],
+        [
+          {
+            title: 'Save some energy for later.',
+            body: 'Finish what matters, close the laptop on time, and let me hear about your day once you’re off the clock.',
+          },
+          {
+            title: 'Clock out on time.',
+            body: 'Your inbox can wait until tomorrow; tonight is strictly for unwinding.',
+          },
+          {
+            title: 'A small excuse to catch up.',
+            body: 'Whenever your schedule finally slows down, I’d gladly trade notes over coffee.',
+          },
+        ],
+      ];
+
+      const cardIndices = [0, 0, 0];
+      const reminderCards = document.querySelectorAll('.reminder-card');
+
+      reminderCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const idx = parseInt(card.getAttribute('data-card-index'), 10);
+          if (Number.isNaN(idx) || !cardDecks[idx]) return;
+
+          const copyWrap = card.querySelector('.card-copy-fade');
+          const titleEl = card.querySelector('.card-title');
+          const bodyEl = card.querySelector('.card-body');
+          if (!copyWrap || !titleEl || !bodyEl) return;
+
+          cardIndices[idx] = (cardIndices[idx] + 1) % cardDecks[idx].length;
+          const nextItem = cardDecks[idx][cardIndices[idx]];
+
+          copyWrap.classList.add('is-swapping');
+          setTimeout(() => {
+            titleEl.textContent = nextItem.title;
+            bodyEl.textContent = nextItem.body;
+            copyWrap.classList.remove('is-swapping');
+          }, 180);
+        });
+      });
+
+      /* ---------------------------------------------------------
+         6. DESK CAT COMPANION (PET, SNACK, NAP & PUPIL TRACKING)
+      ---------------------------------------------------------- */
+      const catStage = document.getElementById('catStage');
+      const catSvg = document.getElementById('catSvg');
+      const catNoteText = document.getElementById('catNoteText');
+      const catPetBtn = document.getElementById('catPetBtn');
+      const catSnackBtn = document.getElementById('catSnackBtn');
+      const catNapBtn = document.getElementById('catNapBtn');
+      const catPatCounter = document.getElementById('catPatCounter');
+      const catPupilL = document.getElementById('catPupilL');
+      const catPupilR = document.getElementById('catPupilR');
+
+      const catNotes = {
+        pet: [
+          '“Purring at maximum capacity. Keep up the great work.”',
+          '“10/10 head pat. Productivity bonus unlocked.”',
+          '“Officially supervising your day. Doing great so far.”',
+          '“Soft purrs only—no stress allowed on this desk.”',
+        ],
+        snack: [
+          '“Crunchy fish biscuit accepted. Back to cheering you on.”',
+          '“Reminder: you deserve a good snack break too.”',
+          '“Morale restored. Ready for the next item on your list.”',
+        ],
+        nap: [
+          '“Taking a 5-minute power nap. Feel free to stretch your shoulders.”',
+          '“Zzz... guarding your coffee while you focus.”',
+          '“Resting eyes mode active—don’t forget to blink too.”',
+        ],
+        awake: '“Back awake and keeping an eye on your progress.”',
+      };
+
+      let patCount = 0;
+      let petNoteIdx = 0;
+      let snackNoteIdx = 0;
+      let napNoteIdx = 0;
+      let catStateTimer = null;
+
+      function setCatNote(message) {
+        if (!catNoteText) return;
+        catNoteText.classList.add('is-swapping');
+        setTimeout(() => {
+          catNoteText.textContent = message;
+          catNoteText.classList.remove('is-swapping');
+        }, 160);
+      }
+
+      function setActiveCatButton(mode) {
+        const buttons = [
+          { el: catPetBtn, key: 'pet', activeClasses: ['bg-coral', 'text-paper', 'border-coral'] },
+          { el: catSnackBtn, key: 'snack', activeClasses: ['bg-marigold', 'text-ink', 'border-marigold'] },
+          { el: catNapBtn, key: 'nap', activeClasses: ['bg-lilac', 'text-paper', 'border-lilac'] },
+        ];
+
+        buttons.forEach(({ el, key, activeClasses }) => {
+          if (!el) return;
+          el.classList.remove(
+            'bg-coral',
+            'border-coral',
+            'bg-marigold',
+            'border-marigold',
+            'bg-lilac',
+            'border-lilac',
+            'text-paper',
+            'text-ink',
+            'bg-paper',
+            'border-hairline'
+          );
+
+          if (key === mode) {
+            el.classList.add(...activeClasses);
+          } else {
+            el.classList.add('bg-paper', 'text-ink', 'border-hairline');
+          }
+        });
+      }
+
+      function resetCatPupils() {
+        if (catPupilL) {
+          catPupilL.setAttribute('cx', '146');
+          catPupilL.setAttribute('cy', '129');
+        }
+        if (catPupilR) {
+          catPupilR.setAttribute('cx', '178');
+          catPupilR.setAttribute('cy', '129');
+        }
+      }
+
+      function triggerCatPet() {
+        if (!catSvg) return;
+        clearTimeout(catStateTimer);
+
+        catSvg.classList.remove('is-napping', 'is-snack', 'is-petted');
+        void catSvg.offsetWidth;
+        catSvg.classList.add('is-petted');
+        resetCatPupils();
+        setActiveCatButton('pet');
+
+        patCount += 1;
+        if (catPatCounter) {
+          const padded = String(patCount).padStart(2, '0');
+          catPatCounter.textContent = `${padded} ${patCount === 1 ? 'pat' : 'pats'}`;
+        }
+
+        setCatNote(catNotes.pet[petNoteIdx % catNotes.pet.length]);
+        petNoteIdx += 1;
+
+        catStateTimer = setTimeout(() => {
+          catSvg.classList.remove('is-petted');
+        }, 1700);
+      }
+
+      function triggerCatSnack() {
+        if (!catSvg) return;
+        clearTimeout(catStateTimer);
+
+        catSvg.classList.remove('is-napping', 'is-petted', 'is-snack');
+        void catSvg.offsetWidth;
+        catSvg.classList.add('is-snack');
+        resetCatPupils();
+        setActiveCatButton('snack');
+
+        setCatNote(catNotes.snack[snackNoteIdx % catNotes.snack.length]);
+        snackNoteIdx += 1;
+
+        catStateTimer = setTimeout(() => {
+          catSvg.classList.remove('is-snack');
+          setActiveCatButton('pet');
+        }, 2300);
+      }
+
+      function triggerCatNap() {
+        if (!catSvg) return;
+        clearTimeout(catStateTimer);
+
+        const alreadyNapping = catSvg.classList.contains('is-napping');
+        catSvg.classList.remove('is-petted', 'is-snack', 'is-napping');
+
+        if (alreadyNapping) {
+          setActiveCatButton('pet');
+          setCatNote(catNotes.awake);
+          return;
+        }
+
+        catSvg.classList.add('is-napping');
+        resetCatPupils();
+        setActiveCatButton('nap');
+
+        setCatNote(catNotes.nap[napNoteIdx % catNotes.nap.length]);
+        napNoteIdx += 1;
+      }
+
+      if (catStage) {
+        catStage.addEventListener('click', triggerCatPet);
+        catStage.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerCatPet();
+          }
+        });
+      }
+
+      if (catPetBtn) catPetBtn.addEventListener('click', triggerCatPet);
+      if (catSnackBtn) catSnackBtn.addEventListener('click', triggerCatSnack);
+      if (catNapBtn) catNapBtn.addEventListener('click', triggerCatNap);
+
+      // Gentle cursor tracking for awake cat pupils
+      if (!prefersReducedMotion && catSvg && catPupilL && catPupilR) {
+        window.addEventListener(
+          'mousemove',
+          (e) => {
+            if (
+              catSvg.classList.contains('is-petted') ||
+              catSvg.classList.contains('is-napping') ||
+              catSvg.classList.contains('is-snack')
+            ) {
+              return;
+            }
+
+            const rect = catSvg.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const centerX = rect.left + rect.width * 0.45;
+            const centerY = rect.top + rect.height * 0.56;
+            const dx = Math.max(-1, Math.min(1, (e.clientX - centerX) / 260));
+            const dy = Math.max(-1, Math.min(1, (e.clientY - centerY) / 220));
+
+            const offsetX = dx * 2.1;
+            const offsetY = dy * 1.7;
+
+            catPupilL.setAttribute('cx', (146 + offsetX).toFixed(2));
+            catPupilL.setAttribute('cy', (129 + offsetY).toFixed(2));
+            catPupilR.setAttribute('cx', (178 + offsetX).toFixed(2));
+            catPupilR.setAttribute('cy', (129 + offsetY).toFixed(2));
+          },
+          { passive: true }
+        );
+      }
+
+      /* ---------------------------------------------------------
+         7. CLOSING STAMP RECEIVED INTERACTION
+      ---------------------------------------------------------- */
+      const stampBtn = document.getElementById('stampBtn');
+      const stampMark = document.getElementById('stampMark');
+
+      if (stampBtn && stampMark) {
+        stampBtn.addEventListener('click', () => {
+          stampBtn.classList.add('hidden');
+          stampMark.classList.remove('hidden');
+          stampMark.classList.add('inline-flex');
+          requestAnimationFrame(() => {
+            stampMark.classList.add('is-stamped');
+          });
+        });
+      }
+
+      /* ---------------------------------------------------------
+         8. PERSONALIZATION MODAL & SHAREABLE URL PARAMS
+      ---------------------------------------------------------- */
+      const customizeModal = document.getElementById('customizeModal');
+      const openCustomizeBtn = document.getElementById('openCustomizeBtn');
+      const footerCustomizeBtn = document.getElementById('footerCustomizeBtn');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const inputTo = document.getElementById('inputTo');
+      const inputFrom = document.getElementById('inputFrom');
+      const inputMsg = document.getElementById('inputMsg');
+      const copyLinkBtn = document.getElementById('copyLinkBtn');
+      const copyFeedback = document.getElementById('copyFeedback');
+
+      const heroNameEl = document.getElementById('heroName');
+      const envelopeMessageEl = document.getElementById('envelopeMessage');
+      const envelopeSenderEl = document.getElementById('envelopeSender');
+      const closingSenderEl = document.getElementById('closingSender');
+
+      const defaults = {
+        to: 'there',
+        from: 'A FRIEND',
+        msg: 'Hope today treats you gently. Don’t work yourself too hard—and if you can, save a little energy for me later.',
+      };
+
+      function applyPersonalization({ to, from, msg }) {
+        const cleanTo = (to || '').trim();
+        const cleanFrom = (from || '').trim();
+        const cleanMsg = (msg || '').trim();
+
+        if (heroNameEl) {
+          heroNameEl.textContent = cleanTo || defaults.to;
+        }
+        if (envelopeMessageEl) {
+          envelopeMessageEl.textContent = cleanMsg || defaults.msg;
+        }
+        if (envelopeSenderEl) {
+          envelopeSenderEl.textContent = `— FROM ${(cleanFrom || defaults.from).toUpperCase()}`;
+        }
+        if (closingSenderEl) {
+          closingSenderEl.textContent = cleanFrom
+            ? `— SENT BY ${cleanFrom.toUpperCase()}`
+            : '— SENT WITH GOOD ENERGY';
+        }
+      }
+
+      // Hydrate from URL query parameters on initial load
+      const params = new URLSearchParams(window.location.search);
+      const initialTo = params.get('to') || params.get('untuk') || '';
+      const initialFrom = params.get('from') || params.get('dari') || '';
+      const initialMsg = params.get('msg') || params.get('pesan') || '';
+
+      if (inputTo) inputTo.value = initialTo;
+      if (inputFrom) inputFrom.value = initialFrom;
+      if (inputMsg) inputMsg.value = initialMsg;
+
+      applyPersonalization({
+        to: initialTo,
+        from: initialFrom,
+        msg: initialMsg,
+      });
+
+      function openModal() {
+        if (!customizeModal) return;
+        customizeModal.classList.remove('hidden');
+        customizeModal.classList.add('flex');
+        if (copyFeedback) copyFeedback.textContent = '';
+        if (inputTo) inputTo.focus();
+      }
+
+      function closeModal() {
+        if (!customizeModal) return;
+        customizeModal.classList.add('hidden');
+        customizeModal.classList.remove('flex');
+      }
+
+      if (openCustomizeBtn) openCustomizeBtn.addEventListener('click', openModal);
+      if (footerCustomizeBtn) footerCustomizeBtn.addEventListener('click', openModal);
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+
+      if (customizeModal) {
+        customizeModal.addEventListener('click', (e) => {
+          if (e.target === customizeModal) closeModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && customizeModal && !customizeModal.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+
+      [inputTo, inputFrom, inputMsg].forEach((field) => {
+        if (!field) return;
+        field.addEventListener('input', () => {
+          applyPersonalization({
+            to: inputTo ? inputTo.value : '',
+            from: inputFrom ? inputFrom.value : '',
+            msg: inputMsg ? inputMsg.value : '',
+          });
+        });
+      });
+
+      if (copyLinkBtn) {
+        copyLinkBtn.addEventListener('click', () => {
+          const shareParams = new URLSearchParams();
+          const toVal = inputTo ? inputTo.value.trim() : '';
+          const fromVal = inputFrom ? inputFrom.value.trim() : '';
+          const msgVal = inputMsg ? inputMsg.value.trim() : '';
+
+          if (toVal) shareParams.set('to', toVal);
+          if (fromVal) shareParams.set('from', fromVal);
+          if (msgVal) shareParams.set('msg', msgVal);
+
+          const baseUrl = window.location.href.split('?')[0];
+          const queryStr = shareParams.toString();
+          const shareUrl = queryStr ? `${baseUrl}?${queryStr}` : baseUrl;
+
+          try {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareUrl;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            if (copyFeedback) {
+              copyFeedback.textContent = 'Link copied ✓';
+            }
+          } catch (err) {
+            if (copyFeedback) {
+              copyFeedback.textContent = 'Unable to copy';
+            }
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
